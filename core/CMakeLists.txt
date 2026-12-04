@@ -510,6 +510,10 @@ target_compile_options (ZXing
 
 target_compile_features(ZXing PUBLIC cxx_std_17)
 
+if (TARGET zephyr_interface)
+    target_link_libraries (ZXing PRIVATE zephyr_interface)
+endif()
+
 if (ZXING_READERS OR ZXING_WRITERS_OLD)
     set (LIBZUECI_FILES
         src/libzueci/zueci.c
@@ -644,8 +648,10 @@ add_library(ZXing::ZXing ALIAS ZXing)
 add_library(ZXing::Core ALIAS ZXing)
 
 set_target_properties(ZXing PROPERTIES EXPORT_NAME ZXing)
-# force position independent code to be able to link it as static lib into a DLL (e.g. the python module)
-set_target_properties(ZXing PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if (NOT TARGET zephyr_interface)
+    # force position independent code to be able to link it as static lib into a DLL (e.g. the python module)
+    set_target_properties(ZXing PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
 if (PROJECT_VERSION)
     set_target_properties(ZXing PROPERTIES VERSION ${PROJECT_VERSION})
     set_target_properties(ZXing PROPERTIES SOVERSION ${ZXING_SONAME})
@@ -715,6 +721,12 @@ if(CMAKE_BUILD_TYPE MATCHES "Release|RelWithDebInfo")
     endif()
 endif()
 
+configure_file (Version.h.in Version.h)
+
+if (TARGET zephyr_interface)
+    return()
+endif()
+
 # MARK: - Installation
 
 include (GNUInstallDirs)
@@ -730,8 +742,6 @@ install (
 #    INCLUDES DESTINATION include
     PUBLIC_HEADER DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/ZXing"
 )
-
-configure_file (Version.h.in Version.h)
 
 install (
     FILES "${CMAKE_CURRENT_BINARY_DIR}/Version.h"
